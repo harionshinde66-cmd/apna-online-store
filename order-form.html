@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apna Online Store - Order</title>
+<style>
+body {
+  font-family: Arial;
+    background: #f4f4f4;
+      padding: 20px;
+      }
+      form {
+        background: white;
+          padding: 20px;
+            border-radius: 12px;
+            }
+            input, textarea, button {
+              width: 100%;
+                padding: 12px;
+                  margin: 8px 0;
+                    box-sizing: border-box;
+                    }
+                    button {
+                      background: orange;
+                        border: none;
+                          color: white;
+                            font-size: 17px;
+                            }
+                            </style>
+                            </head>
+                            <body>
+
+                            <h2>Apna Online Store 🛒</h2>
+                            <h3>Place Your Order 📦</h3>
+
+                            <form id="orderForm">
+                              <input type="text" id="name" placeholder="Enter Full Name" required>
+                                <input type="tel" id="phone" placeholder="Enter Mobile Number" pattern="[0-9]{10}" required>
+                                  <textarea id="address" placeholder="Enter Delivery Address" required></textarea>
+                                    <button type="submit">Place Order</button>
+                                    </form>
+
+                                    <p id="message"></p>
+
+                                    <script>
+                                    document.getElementById("orderForm").addEventListener("submit", function(e) {
+                                      e.preventDefault();
+                                        let name = document.getElementById("name").value;
+                                          document.getElementById("message").innerText =
+                                              "Thank you " + name + "! Your demo order is received.";
+                                              });
+                                              </script>
+
+                                              </body>
+                                              </html>
