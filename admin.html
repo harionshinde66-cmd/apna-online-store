@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apna Online Store - Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:Arial;background:#f3f4f6;margin:0;padding:20px}
+.container{max-width:900px;margin:auto}
+.box{background:white;padding:20px;border-radius:12px;margin-bottom:20px}
+h1{color:#111827}
+input,button{width:100%;padding:12px;margin:8px 0;box-sizing:border-box}
+button{background:#f97316;color:white;border:0;border-radius:6px;font-weight:bold}
+.order{background:white;padding:15px;margin:12px 0;border-radius:10px;overflow-wrap:anywhere}
+.small{color:#555;font-size:14px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Apna Online Store - Admin</h1>
+
+<div class="box" id="loginBox">
+<h2>Admin Login</h2>
+<form id="loginForm">
+<input id="email" type="email" placeholder="Admin Email" required>
+<input id="password" type="password" placeholder="Password" required>
+<button type="submit">Login</button>
+</form>
+<p id="message"></p>
+</div>
+
+<div id="dashboard" hidden>
+<div class="box">
+<h2>Orders Dashboard</h2>
+<button id="refresh">Refresh Orders</button>
+<button id="logout">Logout</button>
+<p id="status"></p>
+</div>
+<div id="orders"></div>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://sgdagdrszastxmtlhrus.supabase.co";
+const SUPABASE_KEY = "sb_publishable_dbXaoHCxXkNVxfTJGkAm8g_2rmeMqcs";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const loginBox = document.getElementById("loginBox");
+const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("message");
+
+async function loadOrders(){
+ const status = document.getElementById("status");
+ const area = document.getElementById("orders");
+ status.textContent = "Loading orders...";
+ area.replaceChildren();
+
+ const {data,error} = await db.from("orders")
+ .select("id,customer_name,phone,address,items,total,created_at")
+ .order("created_at",{ascending:false});
+
+ if(error){
+  status.textContent = "Error: " + error.message;
+  return;
+ }
+
+ status.textContent = "Total Orders: " + data.length;
+
+ data.forEach(order=>{
+  const card = document.createElement("div");
+  card.className = "order";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Order #" + order.id;
+  card.appendChild(heading);
+
+  const details = [
+   "Customer: " + (order.customer_name || ""),
+   "Phone: " + (order.phone || ""),
+   "Address: " + (order.address || ""),
+   "Items: " + JSON.stringify(order.items),
+   "Total: ₹" + order.total,
+   "Date: " + (order.created_at || "")
+  ];
+
+  details.forEach(line=>{
+   const p = document.createElement("p");
+   p.className = "small";
+   p.textContent = line;
+   card.appendChild(p);
+  });
+
+  area.appendChild(card);
+ });
+}
+
+async function checkSession(){
+ const {data} = await db.auth.getSession();
+ if(data.session){
+  loginBox.hidden = true;
+  dashboard.hidden = false;
+  await loadOrders();
+ }
+}
+
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ message.textContent = "Checking login...";
+
+ const {error} = await db.auth.signInWithPassword({
+  email:document.getElementById("email").value,
+  password:document.getElementById("password").value
+ });
+
+ if(error){
+  message.textContent = error.message;
+  return;
+ }
+
+ loginBox.hidden = true;
+ dashboard.hidden = false;
+ await loadOrders();
+});
+
+document.getElementById("refresh").addEventListener("click",loadOrders);
+
+document.getElementById("logout").addEventListener("click",async()=>{
+ await db.auth.signOut();
+ dashboard.hidden = true;
+ loginBox.hidden = false;
+ message.textContent = "Logged out.";
+});
+
+checkSession();
+</script>
+</body>
+</html>
