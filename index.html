@@ -397,5 +397,84 @@ document.getElementById("orderForm")
 showCart();
 </script>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const signupSupabase = window.supabase.createClient(
+  "https://sgdagdrszastxmtihrus.supabase.co",
+  "PASTE_YOUR_PUBLISHABLE_KEY_HERE"
+);
+
+const signupForm = document.getElementById("signupForm");
+const signupMessage = document.getElementById("signupMessage");
+
+signupForm.addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const name = document.getElementById("signupName").value.trim();
+  const email = document.getElementById("signupEmail").value.trim();
+  const gender = document.getElementById("gender").value;
+  const country = document.getElementById("country").value;
+
+  const button = document.getElementById("signupButton");
+  button.disabled = true;
+  signupMessage.textContent = "Sending Gmail link...";
+
+  try {
+    const { error } = await signupSupabase.auth.signInWithOtp({
+      email: email,
+      options: {
+        emailRedirectTo:
+          "https://harionshinde66-cmd.github.io/apna-online-store/",
+        data: {
+          full_name: name,
+          gender: gender,
+          country: country
+        }
+      }
+    });
+
+    if (error) throw error;
+
+    signupMessage.textContent =
+      "Please check your Gmail and click the sign-in link.";
+
+  } catch (error) {
+    signupMessage.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+async function saveSignupProfile() {
+  const { data, error } =
+    await signupSupabase.auth.getSession();
+
+  if (error || !data.session) return;
+
+  const user = data.session.user;
+  const details = user.user_metadata || {};
+
+  const { error: profileError } =
+    await signupSupabase.from("profiles").insert({
+      id: user.id,
+      full_name: details.full_name || "",
+      email: user.email,
+      gender: details.gender || "",
+      country: details.country || ""
+    });
+
+  if (profileError) {
+    console.log("Profile save:", profileError.message);
+  } else {
+    console.log("Profile saved successfully!");
+  }
+}
+
+saveSignupProfile();
+</script>
+</body>
+</html>
+
 </body>
 </html>
