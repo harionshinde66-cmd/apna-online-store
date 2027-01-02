@@ -399,11 +399,10 @@ showCart();
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script>
-
+  <script>
 const signupSupabase = window.supabase.createClient(
-"https://sgdagdrszastxmtlhrus.supabase.co",
-  "sb_publishable_dbXaoHCxXkNVxfTJGkAm8g_2rmeMqcs"
+  "https://sgdagdrszastxmtlhrus.supabase.co",
+  "इथे तुझा आधीचा Publishable Key ठेव"
 );
 
 const signupForm = document.getElementById("signupForm");
@@ -421,17 +420,21 @@ signupForm.addEventListener("submit", async function(e) {
   button.disabled = true;
   signupMessage.textContent = "Sending Gmail link...";
 
+  const details = {
+    full_name: name,
+    gender: gender,
+    country: country
+  };
+
   try {
+    localStorage.setItem("signupDetails", JSON.stringify(details));
+
     const { error } = await signupSupabase.auth.signInWithOtp({
       email: email,
       options: {
         emailRedirectTo:
           "https://harionshinde66-cmd.github.io/apna-online-store/",
-        data: {
-          full_name: name,
-          gender: gender,
-          country: country
-        }
+        data: details
       }
     });
 
@@ -442,7 +445,6 @@ signupForm.addEventListener("submit", async function(e) {
 
   } catch (error) {
     signupMessage.textContent = error.message;
-
   } finally {
     button.disabled = false;
   }
@@ -454,24 +456,41 @@ async function saveSignupProfile() {
   if (error || !data.session) return;
 
   const user = data.session.user;
-  const details = user.user_metadata || {};
 
-  const { error: profileError } =
-    await signupSupabase.from("profiles").insert({
-      id: user.id,
-      full_name: details.full_name || "",
-      email: user.email,
-      gender: details.gender || "",
-      country: details.country || ""
+  const saved = localStorage.getItem("signupDetails");
+  if (!saved) return;
+
+  const details = JSON.parse(saved);
+
+  const { error: updateError } =
+    await signupSupabase.auth.updateUser({
+      data: details
     });
 
-  if (profileError && profileError.code !== "23505") {
-    console.log("Profile save error:", profileError.message);
+  if (updateError) {
+    console.log(updateError.message);
+    return;
+  }
+
+  const { error: profileError } =
+    await signupSupabase.from("profiles").upsert({
+      id: user.id,
+      full_name: details.full_name,
+      email: user.email,
+      gender: details.gender,
+      country: details.country
+    });
+
+  if (profileError) {
+    console.log("Profile error:", profileError.message);
+  } else {
+    localStorage.removeItem("signupDetails");
+    console.log("Profile saved successfully!");
   }
 }
 
 saveSignupProfile();
-</script>
+  </script>
 </body>
 </html>
 
