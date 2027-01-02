@@ -400,9 +400,10 @@ showCart();
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
+<script>
 const signupSupabase = window.supabase.createClient(
   "https://sgdagdrszastxmtihrus.supabase.co",
-  "sb_publishable_dbXaoHCxXkNVxfTJGkAm8g_2rmeMqcs"
+  "इथे आधीचा Publishable Key पेस्ट कर"
 );
 
 const signupForm = document.getElementById("signupForm");
@@ -415,8 +416,8 @@ signupForm.addEventListener("submit", async function(e) {
   const email = document.getElementById("signupEmail").value.trim();
   const gender = document.getElementById("gender").value;
   const country = document.getElementById("country").value;
-
   const button = document.getElementById("signupButton");
+
   button.disabled = true;
   signupMessage.textContent = "Sending Gmail link...";
 
@@ -441,14 +442,14 @@ signupForm.addEventListener("submit", async function(e) {
 
   } catch (error) {
     signupMessage.textContent = error.message;
+
   } finally {
     button.disabled = false;
   }
 });
 
 async function saveSignupProfile() {
-  const { data, error } =
-    await signupSupabase.auth.getSession();
+  const { data, error } = await signupSupabase.auth.getSession();
 
   if (error || !data.session) return;
 
@@ -464,14 +465,13 @@ async function saveSignupProfile() {
       country: details.country || ""
     });
 
-  if (profileError) {
-    console.log("Profile save:", profileError.message);
-  } else {
-    console.log("Profile saved successfully!");
+  if (profileError && profileError.code !== "23505") {
+    console.log("Profile save error:", profileError.message);
   }
 }
 
 saveSignupProfile();
+</script>
 </script>
 </body>
 </html>
