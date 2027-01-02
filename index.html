@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -44,7 +45,7 @@ h2 { text-align: center; }
   padding: 15px;
 }
 
-.product, .cart, .order {
+.product, .cart, .order, .account {
   background: white;
   padding: 15px;
   border-radius: 10px;
@@ -70,14 +71,14 @@ button:disabled {
   cursor: not-allowed;
 }
 
-.product button, .order button { width: 100%; }
+.product button, .order button, .account button { width: 100%; }
 
-.cart, .order {
+.cart, .order, .account {
   max-width: 500px;
   margin: 25px auto;
 }
 
-input, textarea {
+input, textarea, select {
   width: 100%;
   padding: 13px;
   margin: 8px 0;
@@ -95,7 +96,7 @@ input, textarea {
   color: white;
 }
 
-#message {
+#message, #signupMessage {
   text-align: center;
   color: green;
   font-weight: bold;
@@ -125,31 +126,30 @@ footer {
   <a href="#contact">Contact</a>
   <a href="#account">Account Signup</a>
 </nav>
-<section id="account">
+
+<section class="account" id="account">
   <h2>Account Signup</h2>
-<form id="signupForm">
-  <input id="signupName" type="text" placeholder="Enter Full Name" required>
-<input id="signupEmail" type="email" placeholder="Enter Gmail" required>
-<select id="gender" required>
+  <form id="signupForm">
+    <input id="signupName" type="text" placeholder="Enter Full Name" required>
+    <input id="signupEmail" type="email" placeholder="Enter Gmail" required>
+    <select id="gender" required>
+      <option value="">Select Gender</option>
+      <option>Male</option>
+      <option>Female</option>
+      <option>Other</option>
+    </select>
 
-    <option value="">Select Gender</option>
-    <option>Male</option>
-    <option>Female</option>
-    <option>Other</option>
-  </select>
+    <select id="country" required>
+      <option value="">Select Country</option>
+      <option>India</option>
+      <option>Other</option>
+    </select>
 
-  <select id="country" required>
-    <option value="">Select Country</option>
-    <option>India</option>
-    <option>Other</option>
-  </select>
+    <button type="submit" id="signupButton">Sign Up</button>
+    <p id="signupMessage"></p>
+  </form>
+</section>
 
-  <button type="submit" id="signupButton">
-    Sign Up
-  </button>
-  <p id="signupMessage"></p>
-</form></section>
-  
 <section id="home">
   <h2>Welcome to Our Store!</h2>
   <p style="text-align:center">Shop your favourite products here.</p>
@@ -192,19 +192,13 @@ footer {
   <h2>Place Your Order</h2>
 
   <form id="orderForm">
-    <input id="name" type="text"
-      placeholder="Full Name" required>
+    <input id="name" type="text" placeholder="Full Name" required>
 
-    <input id="phone" type="tel"
-      placeholder="10 Digit Mobile Number"
-      pattern="[0-9]{10}" maxlength="10" required>
+    <input id="phone" type="tel" placeholder="10 Digit Mobile Number" pattern="[0-9]{10}" maxlength="10" required>
 
-    <textarea id="address"
-      placeholder="Delivery Address" required></textarea>
+    <textarea id="address" placeholder="Delivery Address" required></textarea>
 
-    <button id="orderButton" type="submit">
-      Pay Now
-    </button>
+    <button id="orderButton" type="submit">Pay Now</button>
   </form>
 
   <p id="message"></p>
@@ -216,13 +210,12 @@ footer {
 </footer>
 
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-const FUNCTION_URL =
-  "https://sgdagdrszastxmtlhrus.supabase.co/functions/v1/apna-online-store";
-
-const SUPABASE_PUBLIC_KEY =
-  "sb_publishable_dbXaoHCxXkNVxfTJGkAm8g_2rmeMqcs";
+const FUNCTION_URL = "https://sgdagdrszastxmtlhrus.supabase.co/functions/v1/apna-online-store";
+const SUPABASE_URL = "https://sgdagdrszastxmtlhrus.supabase.co";
+const SUPABASE_PUBLIC_KEY = "sb_publishable_dbXaoHCxXkNVxfTJGkAm8g_2rmeMqcs";
 
 let cart = [];
 
@@ -239,7 +232,6 @@ function removeItem(index) {
 function showCart() {
   const items = document.getElementById("cartItems");
   let total = 0;
-
   items.innerHTML = "";
 
   if (cart.length === 0) {
@@ -248,7 +240,6 @@ function showCart() {
 
   cart.forEach((item, index) => {
     total += item.price;
-
     items.innerHTML +=
       '<div class="cart-item"><span>' +
       item.name + ' - ₹' + item.price +
@@ -264,7 +255,7 @@ async function callPaymentFunction(data) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "apikey": "sb_publishable_dbXaoHCxXxNVxfTJGkAm8g_2rmeMqcs"
+      "apikey": SUPABASE_PUBLIC_KEY
     },
     body: JSON.stringify(data)
   });
@@ -278,8 +269,7 @@ async function callPaymentFunction(data) {
   return result;
 }
 
-document.getElementById("orderForm")
-.addEventListener("submit", async function(e) {
+document.getElementById("orderForm").addEventListener("submit", async function(e) {
   e.preventDefault();
 
   const message = document.getElementById("message");
@@ -290,7 +280,7 @@ document.getElementById("orderForm")
     return;
   }
 
-  if (typeof Razorpay === "undefined") {
+  if (typeof window.Razorpay === "undefined") {
     message.innerText = "Payment service could not load. Please try again.";
     return;
   }
@@ -319,16 +309,13 @@ document.getElementById("orderForm")
       name: "Apna Online Store",
       description: "Shopping Order",
       order_id: order.orderId,
-
       prefill: {
         name: name,
         contact: phone
       },
-
       theme: {
         color: "#f59e0b"
       },
-
       handler: async function(paymentResponse) {
         button.disabled = true;
         button.innerText = "Verifying Payment...";
@@ -346,41 +333,31 @@ document.getElementById("orderForm")
             throw new Error("Payment verification was not successful");
           }
 
-          message.innerText =
-            "Thank you " + name +
-            "! Your payment is successful and order is confirmed.";
-
+          message.innerText = "Thank you " + name + "! Your payment is successful and order is confirmed.";
           cart = [];
           showCart();
           document.getElementById("orderForm").reset();
 
         } catch (error) {
-          message.innerText =
-            "Payment received, but verification needs checking. Please contact the store. Payment ID: " +
-            paymentResponse.razorpay_payment_id;
+          message.innerText = "Payment received, but verification needs checking. Please contact the store. Payment ID: " + paymentResponse.razorpay_payment_id;
         }
 
         button.disabled = false;
         button.innerText = "Pay Now";
       },
-
       modal: {
         ondismiss: function() {
-          message.innerText =
-            "Payment window closed. Your order is still pending.";
+          message.innerText = "Payment window closed. Your order is still pending.";
           button.disabled = false;
           button.innerText = "Pay Now";
         }
       }
     };
 
-    const checkout = new Razorpay(options);
+    const checkout = new window.Razorpay(options);
 
     checkout.on("payment.failed", function(response) {
-      message.innerText =
-        "Payment failed: " +
-        (response.error.description || "Please try again.");
-
+      message.innerText = "Payment failed: " + (response.error.description || "Please try again.");
       button.disabled = false;
       button.innerText = "Pay Now";
     });
@@ -395,14 +372,11 @@ document.getElementById("orderForm")
 });
 
 showCart();
-</script>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <script>
+// Signup Code
 const signupSupabase = window.supabase.createClient(
-  "https://sgdagdrszastxmtlhrus.supabase.co",
-sb_publishable_dbXaoHCxXkNVxfTJGkAm8g_2rmeMqcs
+  SUPABASE_URL,
+  SUPABASE_PUBLIC_KEY
 );
 
 const signupForm = document.getElementById("signupForm");
@@ -432,16 +406,14 @@ signupForm.addEventListener("submit", async function(e) {
     const { error } = await signupSupabase.auth.signInWithOtp({
       email: email,
       options: {
-        emailRedirectTo:
-          "https://harionshinde66-cmd.github.io/apna-online-store/",
+        emailRedirectTo: "https://harionshinde66-cmd.github.io/apna-online-store/",
         data: details
       }
     });
 
     if (error) throw error;
 
-    signupMessage.textContent =
-      "Please check your Gmail and click the sign-in link.";
+    signupMessage.textContent = "Please check your Gmail and click the sign-in link.";
 
   } catch (error) {
     signupMessage.textContent = error.message;
@@ -452,34 +424,30 @@ signupForm.addEventListener("submit", async function(e) {
 
 async function saveSignupProfile() {
   const { data, error } = await signupSupabase.auth.getSession();
-
   if (error || !data.session) return;
 
   const user = data.session.user;
-
   const saved = localStorage.getItem("signupDetails");
   if (!saved) return;
 
   const details = JSON.parse(saved);
 
-  const { error: updateError } =
-    await signupSupabase.auth.updateUser({
-      data: details
-    });
+  const { error: updateError } = await signupSupabase.auth.updateUser({
+    data: details
+  });
 
   if (updateError) {
     console.log(updateError.message);
     return;
   }
 
-  const { error: profileError } =
-    await signupSupabase.from("profiles").upsert({
-      id: user.id,
-      full_name: details.full_name,
-      email: user.email,
-      gender: details.gender,
-      country: details.country
-    });
+  const { error: profileError } = await signupSupabase.from("profiles").upsert({
+    id: user.id,
+    full_name: details.full_name,
+    email: user.email,
+    gender: details.gender,
+    country: details.country
+  });
 
   if (profileError) {
     console.log("Profile error:", profileError.message);
@@ -490,7 +458,6 @@ async function saveSignupProfile() {
 }
 
 saveSignupProfile();
-  </script>
+</script>
 </body>
 </html>
-
